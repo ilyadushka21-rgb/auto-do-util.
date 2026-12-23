@@ -39,6 +39,12 @@
 <div class="relative mb-3"><input id="search" class="w-full bg-white text-sm pl-4 pr-10 py-3 rounded-xl border border-[#EFEFF4] outline-none focus:border-gray-400" placeholder="Поиск: марка, модель, двигатель или л.с."><button id="clear" class="hidden absolute right-3 top-2.5 text-gray-500 text-lg">×</button></div>
 <div id="tabs" class="grid grid-cols-3 gap-1 bg-[#E5E5EA] p-1 rounded-xl mb-3"><button data-market="all" class="tab bg-[#111] text-white py-2 rounded-lg text-xs font-semibold">Все</button><button data-market="korea" class="tab text-gray-600 py-2 rounded-lg text-xs font-semibold">Корея</button><button data-market="china" class="tab text-gray-600 py-2 rounded-lg text-xs font-semibold">Китай</button></div>
 <div id="chips" class="flex gap-1.5 overflow-x-auto no-scrollbar"></div>
+<div id="filters" class="grid grid-cols-3 gap-2 mt-3">
+<select id="bodyFilter" class="min-w-0 w-full bg-white text-xs px-2.5 py-3 rounded-xl border border-[#EFEFF4]"><option value="">Любой кузов</option></select>
+<select id="fuelFilter" class="min-w-0 w-full bg-white text-xs px-2.5 py-3 rounded-xl border border-[#EFEFF4]"><option value="">Любое топливо</option></select>
+<select id="driveFilter" class="min-w-0 w-full bg-white text-xs px-2.5 py-3 rounded-xl border border-[#EFEFF4]"><option value="">Любой привод</option></select>
+</div>
+<div class="flex justify-end mt-2"><button id="clearFilters" class="text-xs text-gray-500 underline">Сбросить фильтры</button></div>
 </header>
 <main class="flex-1 px-4 pt-3 pb-10"><div class="flex justify-between px-1 mb-3 text-xs text-[#6E6E73]"><span id="meta">Показано 128 позиций</span><span>Сортировка А–Я</span></div><div id="catalog" class="space-y-3"></div><div id="empty" class="hidden bg-white rounded-2xl p-8 text-center mt-4"><h2 class="font-bold mb-1">Ничего не найдено</h2><p class="text-sm text-gray-500 mb-4">Попробуйте изменить запрос или рынок.</p><button id="reset" class="bg-black text-white px-5 py-2 rounded-xl text-sm">Сбросить поиск</button></div></main>
 <footer class="px-5 py-6 text-center border-t border-[#EFEFF4] text-[11px] text-[#6E6E73]">Сведения перенесены из исходного файла без изменения характеристик.</footer>
@@ -82,12 +88,50 @@ const DATA = [
 ['china','Toyota',[['Allion','те же моторы, что Corolla/Levin'],['BZ3X','204 л.с. / 224 л.с.'],['C-HR','1.2T 116 л.с. / 1.5L 121 л.с.'],['Corolla','1.2T 116 л.с. / 1.5L 121 л.с. / 1.8L 140 л.с.'],['Corolla Cross','1.2T 116 л.с. / 1.5L 121 л.с.'],['IZOA','1.2T 116 л.с. / 1.5L 121 л.с.'],['Levin','1.2T 116 л.с. / 1.5L 121 л.с. / 1.8L 140 л.с.'],['Yaris L','1.5L 110-112 л.с.']]],
 ['china','Volkswagen',[['Bora','1.2T 116 л.с. / 1.4T 150 л.с. / 1.5L 113 л.с.'],['Golf','1.2T 116 л.с. / 1.4T 150 л.с.'],['Lamando','1.4T 150 л.с.'],['Lavida','1.4T 150 л.с. / 1.5L 113 л.с.'],['Magotan','1.4T 150 л.с.'],['Passat','1.4T 150 л.с.'],['Polo','1.5L 113 л.с.'],['Sagitar','1.2T 116 л.с. / 1.4T 150 л.с.'],['T-Cross','1.4T 150 л.с. / 1.5L 113 л.с.'],['T-ROC','1.4T 150 л.с.'],['Tayron','1.4T 150 л.с.'],['Tharu','1.4T 150 л.с.'],['Tiguan L','1.4T 150 л.с.']]]
 ];
+
+const FILTERS={body:'',fuel:'',drive:''};
+const SUV_MODELS=['Q2','Q3','X1','X2','Trailblazer','Trax','C5 Aircross','3 Crossback','Kona','Tucson','Venue','Seltos','Sportage','Countryman','2008','3008','Evoque','Captur','QM6','XM3','Korando','C-HR','T-Roc','Tiguan','Q2L','Q3','CS35 Plus','Tiggo 3x','Coolray','Vision X6','Chitu','Kugou','Vezel','XR-V','ix25','ix35','X70 PLUS','VS5','VS7','KX1','KX3','NX 200','CX-30','CX-4','CX-5','CX-50','GLA','GLB','Kicks','Qashqai','X-Trail','Kamiq','Karoq','Forester','XV','Corolla Cross','IZOA','T-Cross','T-ROC','Tayron','Tharu','Tiguan L','BZ3X','Niro HEV','Niro','Casper','Ray'];
+const HATCH_MODELS=['Spark','Morning (Picanto)','Casper','Ray','Hatch','Fit','Life','Tiida','Polo','Golf','Yaris L'];
+const WAGON_MODELS=['Clubman'];
+const LIFTBACK_MODELS=['Octavia','Superb','Lamando'];
+const COUPE_MODELS=['C-Class']; 
+const AWD_MODELS=['Tucson','Sportage','Korando','X-Trail','Forester','XV','Tiguan','Tiguan L','Qashqai','Karoq','Kona','Countryman','X1','X3','GLB','GLA','Evoque','CX-5'];
+const REAR_OR_AWD_MODELS=['3','C-Class'];
+function modelMeta(market,brand,model,engine){
+ const n=model.toLowerCase(), b=brand.toLowerCase(), e=engine.toLowerCase();
+ let body='Седан';
+ if(SUV_MODELS.some(x=>n.includes(x.toLowerCase())) || ['X1','X2','X1','Q2','Q3','GLB','GLA','NX 200','Forester','XV'].some(x=>n.includes(x.toLowerCase()))) body='Кроссовер / SUV';
+ else if(WAGON_MODELS.some(x=>n.includes(x))) body='Универсал';
+ else if(HATCH_MODELS.some(x=>n.includes(x))) body='Хэтчбек';
+ else if(LIFTBACK_MODELS.some(x=>n.includes(x))) body='Лифтбек';
+ else if(n.includes('insight')||n.includes('prius')) body='Лифтбек';
+ let fuel='Бензин';
+ if(/diesel|tdi|bluehdi|118d|200d|d150s/.test(n+' '+e)) fuel='Дизель';
+ if(/hybrid|hev|prius|insight/.test(n+' '+e)) fuel='Гибрид';
+ if(/lpi/.test(n+' '+e)) fuel='Газ (LPI)';
+ if(/bz3x|electric|электр/.test(n+' '+e)) fuel='Электро';
+ let drive=['Передний'];
+ if(REAR_OR_AWD_MODELS.some(x=>n===x.toLowerCase() || n.startsWith(x.toLowerCase()+' '))) drive=['Задний','Полный'];
+ else if(AWD_MODELS.some(x=>n.includes(x.toLowerCase())) || /2wd\/4wd/.test(n)) drive=['Передний','Полный'];
+ if(b==='bmw' && /^3$/.test(n)) drive=['Задний','Полный'];
+ if(b==='bmw' && /118/.test(n)) drive=['Передний','Задний'];
+ return {body,fuel,drive};
+}
+function matchesFilters(market,brand,m){
+ const x=modelMeta(market,brand,m[0],m[1]);
+ return (!FILTERS.body||x.body===FILTERS.body)&&(!FILTERS.fuel||x.fuel===FILTERS.fuel)&&(!FILTERS.drive||x.drive.includes(FILTERS.drive));
+}
+function fillFilters(){
+ const defs=[['bodyFilter','body',['Седан','Кроссовер / SUV','Хэтчбек','Универсал','Лифтбек']],['fuelFilter','fuel',['Бензин','Дизель','Гибрид','Газ (LPI)','Электро']],['driveFilter','drive',['Передний','Задний','Полный']]];
+ defs.forEach(([id,key,values])=>{const el=$(id),old=FILTERS[key];el.innerHTML='<option value="">'+({body:'Любой кузов',fuel:'Любое топливо',drive:'Любой привод'}[key])+'</option>'+values.map(v=>'<option value="'+v+'">'+v+'</option>').join('');el.value=old;el.onchange=()=>{FILTERS[key]=el.value;render()};});
+}
+
 const state={market:'all',brand:'all',search:'',closed:new Set(),allClosed:false};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function plural(n){let a=n%10,b=n%100;return a===1&&b!==11?'позиция':a>=2&&a<=4&&(b<12||b>14)?'позиции':'позиций'}
 function brands(){let list=[...new Set(DATA.filter(x=>state.market==='all'||x[0]===state.market).map(x=>x[1]))].sort((a,b)=>a.localeCompare(b,'ru'));if(state.brand!=='all'&&!list.includes(state.brand))state.brand='all';$('chips').innerHTML=['Все бренды',...list].map((b,i)=>'<button data-brand="'+esc(i?b:'all')+'" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold '+(state.brand===(i?b:'all')?'bg-[#111] text-white':'bg-white text-gray-600 border border-[#EFEFF4]')+'">'+esc(b)+'</button>').join('')}
-function render(){let q=state.search.trim().toLowerCase();$('clear').classList.toggle('hidden',!q);let groups=DATA.filter(g=>(state.market==='all'||g[0]===state.market)&&(state.brand==='all'||g[1]===state.brand)).map(g=>{let bm=q&&g[1].toLowerCase().includes(q);return {market:g[0],brand:g[1],models:g[2].filter(m=>!q||bm||m[0].toLowerCase().includes(q)||m[1].toLowerCase().includes(q)).sort((a,b)=>a[0].localeCompare(b[0],'ru'))}}).filter(g=>g.models.length).sort((a,b)=>state.market==='all'&&a.market!==b.market?(a.market==='korea'?-1:1):a.brand.localeCompare(b.brand,'ru'));let count=groups.reduce((n,g)=>n+g.models.length,0);$('meta').textContent='Показано '+count+' '+plural(count)+' • '+groups.length+' брендов';$('empty').classList.toggle('hidden',!!groups.length);if(!groups.length){$('catalog').innerHTML='';return}let html='',last='';groups.forEach(g=>{if(state.market==='all'&&g.market!==last){last=g.market;html+='<div class="pt-2 pb-1 px-1 flex justify-between"><h2 class="text-xs font-bold uppercase tracking-wider">'+(last==='korea'?'Корея':'Китай')+'</h2><span class="text-[11px] text-gray-500">'+(last==='korea'?'16 брендов • 52 позиции':'20 брендов • 76 позиций')+'</span></div>'}let key=g.market+':'+g.brand,closed=!q&&state.closed.has(key);html+='<section class="bg-white rounded-2xl border border-[#EFEFF4] shadow-sm overflow-hidden '+(!closed?'brand-expanded':'')+'"><button data-key="'+esc(key)+'" class="brand w-full flex items-center justify-between px-4 py-3.5 text-left"><div class="flex items-center gap-2"><b class="text-[17px]">'+esc(g.brand)+'</b>'+(state.market==='all'?'<span class="text-[10px] uppercase px-1.5 py-0.5 rounded bg-gray-100 text-gray-500">'+(g.market==='korea'?'Корея':'Китай')+'</span>':'')+'</div><span class="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded-full">'+g.models.length+'　'+(closed?'⌄':'⌃')+'</span></button><div class="accordion '+(closed?'closed':'')+'"><div><div class="border-t border-[#EFEFF4] divide-y divide-[#EFEFF4]">'+g.models.map(m=>'<div class="px-4 py-3"><div class="text-[15px] font-semibold">'+esc(m[0])+'</div><div class="text-[13px] text-gray-500 mt-0.5">'+esc(m[1])+'</div></div>').join('')+'</div></div></div></section>'});$('catalog').classList.toggle('single-brand',state.brand!=='all');$('catalog').innerHTML=html}
+function render(){let q=state.search.trim().toLowerCase();$('clear').classList.toggle('hidden',!q);let groups=DATA.filter(g=>(state.market==='all'||g[0]===state.market)&&(state.brand==='all'||g[1]===state.brand)).map(g=>{let bm=q&&g[1].toLowerCase().includes(q);return {market:g[0],brand:g[1],models:g[2].filter(m=>!q||bm||m[0].toLowerCase().includes(q)||m[1].toLowerCase().includes(q))&&matchesFilters(g[0],g[1],m)).sort((a,b)=>a[0].localeCompare(b[0],'ru'))}}).filter(g=>g.models.length).sort((a,b)=>state.market==='all'&&a.market!==b.market?(a.market==='korea'?-1:1):a.brand.localeCompare(b.brand,'ru'));let count=groups.reduce((n,g)=>n+g.models.length,0);$('meta').textContent='Показано '+count+' '+plural(count)+' • '+groups.length+' брендов';$('empty').classList.toggle('hidden',!!groups.length);if(!groups.length){$('catalog').innerHTML='';return}let html='',last='';groups.forEach(g=>{if(state.market==='all'&&g.market!==last){last=g.market;html+='<div class="pt-2 pb-1 px-1 flex justify-between"><h2 class="text-xs font-bold uppercase tracking-wider">'+(last==='korea'?'Корея':'Китай')+'</h2><span class="text-[11px] text-gray-500">'+(last==='korea'?'16 брендов • 52 позиции':'20 брендов • 76 позиций')+'</span></div>'}let key=g.market+':'+g.brand,closed=!q&&state.closed.has(key);html+='<section class="bg-white rounded-2xl border border-[#EFEFF4] shadow-sm overflow-hidden '+(!closed?'brand-expanded':'')+'"><button data-key="'+esc(key)+'" class="brand w-full flex items-center justify-between px-4 py-3.5 text-left"><div class="flex items-center gap-2"><b class="text-[17px]">'+esc(g.brand)+'</b>'+(state.market==='all'?'<span class="text-[10px] uppercase px-1.5 py-0.5 rounded bg-gray-100 text-gray-500">'+(g.market==='korea'?'Корея':'Китай')+'</span>':'')+'</div><span class="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded-full">'+g.models.length+'　'+(closed?'⌄':'⌃')+'</span></button><div class="accordion '+(closed?'closed':'')+'"><div><div class="border-t border-[#EFEFF4] divide-y divide-[#EFEFF4]">'+g.models.map(m=>'<div class="px-4 py-3"><div class="text-[15px] font-semibold">'+esc(m[0])+'</div><div class="text-[13px] text-gray-500 mt-0.5">'+esc(m[1])+'</div></div>').join('')+'</div></div></div></section>'});$('catalog').classList.toggle('single-brand',state.brand!=='all');$('catalog').innerHTML=html}
 $('tabs').addEventListener('click',e=>{let b=e.target.closest('[data-market]');if(!b)return;state.market=b.dataset.market;document.querySelectorAll('.tab').forEach(x=>{x.className='tab py-2 rounded-lg text-xs font-semibold '+(x===b?'bg-[#111] text-white':'text-gray-600')});brands();render()});
 $('chips').addEventListener('click',e=>{let b=e.target.closest('[data-brand]');if(!b)return;state.brand=b.dataset.brand;brands();render()});
 $('chips').addEventListener('wheel',e=>{if(window.matchMedia('(min-width: 900px)').matches){e.preventDefault();$('chips').scrollLeft+=Math.abs(e.deltaY)>Math.abs(e.deltaX)?e.deltaY:e.deltaX}},{passive:false});
@@ -99,9 +143,9 @@ $('chips').addEventListener('pointerup',stopChipsDrag);
 $('chips').addEventListener('pointercancel',stopChipsDrag);
 
 $('search').addEventListener('input',e=>{state.search=e.target.value;render()});
-function reset(){state.search='';state.brand='all';$('search').value='';brands();render()}$('clear').onclick=reset;$('reset').onclick=reset;
+function reset(){state.search='';state.brand='all';$('search').value='';brands();render()} $('clearFilters').onclick=()=>{Object.keys(FILTERS).forEach(k=>FILTERS[k]='');fillFilters();render()};$('clear').onclick=reset;$('reset').onclick=reset;
 $('catalog').addEventListener('click',e=>{let b=e.target.closest('[data-key]');if(!b)return;let k=b.dataset.key;state.closed.has(k)?state.closed.delete(k):state.closed.add(k);render()});
 $('toggleAll').onclick=()=>{state.allClosed=!state.allClosed;if(state.allClosed)DATA.forEach(g=>state.closed.add(g[0]+':'+g[1]));else state.closed.clear();$('toggleAll').textContent=state.allClosed?'Развернуть все':'Свернуть все';render()};
-brands();render();
+brands();fillFilters();render();
 </script>
 </body></html>
