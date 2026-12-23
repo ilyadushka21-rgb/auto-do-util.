@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Автомобили до утильсбора</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{ -webkit-tap-highlight-color:transparent } body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.no-scrollbar::-webkit-scrollbar{display:none}.no-scrollbar{scrollbar-width:none}
+.accordion{display:grid;grid-template-rows:1fr;transition:grid-template-rows .25s ease}.accordion.closed{grid-template-rows:0fr}.accordion>div{overflow:hidden}
+</style>
+</head>
+<body class="bg-[#F5F5F7] text-[#111] min-h-screen">
+<div class="max-w-lg mx-auto min-h-screen flex flex-col">
+<header class="sticky top-0 z-30 bg-[#F5F5F7]/95 backdrop-blur-xl border-b border-[#EFEFF4] px-4 pt-4 pb-3">
+<div class="flex items-center justify-between mb-3"><div><p class="text-[11px] font-semibold uppercase tracking-widest text-[#6E6E73] mb-1">Рабочий каталог • 2026</p><h1 class="text-[22px] font-extrabold tracking-tight">Автомобили до утильсбора</h1></div><button id="toggleAll" class="text-xs text-[#6E6E73] px-3 py-2 rounded-full bg-white border border-[#EFEFF4]">Свернуть все</button></div>
+<div class="relative mb-3"><input id="search" class="w-full bg-white text-sm pl-4 pr-10 py-3 rounded-xl border border-[#EFEFF4] outline-none focus:border-gray-400" placeholder="Поиск: марка, модель, двигатель или л.с."><button id="clear" class="hidden absolute right-3 top-2.5 text-gray-500 text-lg">×</button></div>
+<div id="tabs" class="grid grid-cols-3 gap-1 bg-[#E5E5EA] p-1 rounded-xl mb-3"><button data-market="all" class="tab bg-[#111] text-white py-2 rounded-lg text-xs font-semibold">Все</button><button data-market="korea" class="tab text-gray-600 py-2 rounded-lg text-xs font-semibold">Корея</button><button data-market="china" class="tab text-gray-600 py-2 rounded-lg text-xs font-semibold">Китай</button></div>
+<div id="chips" class="flex gap-1.5 overflow-x-auto no-scrollbar"></div>
+</header>
+<main class="flex-1 px-4 pt-3 pb-10"><div class="flex justify-between px-1 mb-3 text-xs text-[#6E6E73]"><span id="meta">Показано 128 позиций</span><span>Сортировка А–Я</span></div><div id="catalog" class="space-y-3"></div><div id="empty" class="hidden bg-white rounded-2xl p-8 text-center mt-4"><h2 class="font-bold mb-1">Ничего не найдено</h2><p class="text-sm text-gray-500 mb-4">Попробуйте изменить запрос или рынок.</p><button id="reset" class="bg-black text-white px-5 py-2 rounded-xl text-sm">Сбросить поиск</button></div></main>
+<footer class="px-5 py-6 text-center border-t border-[#EFEFF4] text-[11px] text-[#6E6E73]">Сведения перенесены из исходного файла без изменения характеристик.</footer>
+</div>
+<script>
+const DATA = [
+['korea','Audi',[['Q2 35 TDI','1.5 л • 150 л.с.'],['Q3 35 TDI','2.0 л • 150 л.с.']]],
+['korea','BMW',[['118d','2.0 л • 150 л.с.'],['118i','1.5 л • 140 л.с. / 2.0 л, 116 л.с.'],['X1','2.0 л • 150 л.с.']]],
+['korea','Chevrolet',[['Malibu','1.3 л • 156 л.с.'],['Spark','1.0 л • 75 л.с.'],['Trailblazer','1.2 л • 139 л.с.'],['Trailblazer','1.3 л • 156 л.с.'],['Trax (старое поколение)','1.4 л • 140 л.с.']]],
+['korea','Citroën',[['C5 Aircross','1.5 л • 130 л.с.']]],
+['korea','DS',[['3 Crossback','1.2 л • 131 л.с.']]],
+['korea','Honda',[['Insight','1.5 л • 151 л.с.']]],
+['korea','Hyundai',[['Avante (Elantra)','1.6 л • 123 л.с.'],['Avante Hybrid','1.6 л • 141 л.с.'],['Casper','1.0 л • 76 л.с.'],['Casper T-GDi','1.0 л • 100 л.с.'],['Kona','2.0 л • 149 л.с.'],['Kona Hybrid','1.6 л • 141 л.с.'],['Sonata','2.0 л • 159 л.с.'],['Sonata LPI','2.0 л • 146 л.с.'],['Tucson Diesel 2WD/4WD (2018-2020)','1.6 л • 136 л.с.'],['Venue','1.6 л • 123 л.с.']]],
+['korea','Kia',[['K3 (Cerato/Forte)','1.6 л • 123 л.с.'],['K5','2.0 л • 160 л.с.'],['K5 LPI','2.0 л • 146 л.с.'],['Morning (Picanto)','1.0 л • 76 л.с.'],['Niro HEV','1.6 л • 141 л.с.'],['Ray','1.0 л • 76 л.с.'],['Seltos (SP3)','2.0 л • 147 л.с.'],['Seltos Diesel','1.6 л • 136 л.с.'],['Sportage','2.0 л • 150 л.с. (2018-2020г)']]],
+['korea','Mercedes-Benz',[['A200','1.9 л • 150 л.с.'],['GLB200d','2.0 л • 150 л.с.']]],
+['korea','Mini',[['Clubman','1.5 л • 136 л.с.'],['Countryman','1.5 л • 136 л.с.'],['Hatch','1.5 л • 102 л.с.']]],
+['korea','Peugeot',[['2008','1.5 л • 130 л.с.'],['3008 BlueHDi','1.5 л • 130 л.с.'],['508 BlueHDi','1.5 л • 130 л.с.']]],
+['korea','Range Rover',[['Evoque D150S','2.0 л • 150 л.с.']]],
+['korea','Renault Korea',[['Captur','1.3 л • 152 л.с.'],['QM6','2.0 л • 140 л.с.'],['SM6','2.0 л • 140 л.с.'],['XM3','1.3 л • 152 л.с.']]],
+['korea','SsangYong',[['Korando Diesel 2WD/4WD','1.6 л • 136 л.с.']]],
+['korea','Toyota',[['C-HR','1.2 л • 116 л.с.'],['Prius','1.8 л • 122 л.с.']]],
+['korea','Volkswagen',[['Golf','2.0 л • 150 л.с.'],['Jetta','1.4 л • 150 л.с.'],['T-Roc','2.0 л • 150 л.с.'],['Tiguan','2.0 л • 150 л.с.']]],
+['china','Audi',[['A3','1.4T 150 л.с.'],['A4L','2.0T 150 л.с.'],['Q2L','1.4T 150 л.с.'],['Q3','1.4T 150 л.с.']]],
+['china','BMW',[['2 Series','136 л.с.'],['3','2.0T 156 л.с.'],['X1','1.5T 140 л.с. / 1.5T 156 л.с.'],['X2','1.5T 140 л.с.']]],
+['china','Changan',[['CS35 Plus','1.6L 128 л.с. / 1.4T 158 л.с.'],['Qiyuan A06 (NEVO A06) 1.5L 163 л.с. (30мин. мощность в ПТС','65 л.с.)'],['Qiyuan Q05 163 л.с. (30мин. мощность в ПТС','73 л.с.)']]],
+['china','Chery',[['Tiggo 3x','1.5L 116 л.с.']]],
+['china','Chevrolet',[['Monza','1.0T 125 л.с. / 1.5L 113 л.с.']]],
+['china','Geely',[['Coolray','1.4T 144 л.с.'],['Vision X6 / X6 Pro','1.5L 113 л.с.']]],
+['china','Haval',[['Chitu','1.5T 150 л.с.'],['Kugou','1.5T 150 л.с.']]],
+['china','Honda',[['Civic','1.5T 129 л.с.'],['Crider','1.5L 131 л.с.'],['Fit','1.5L 131 л.с. / 1.5L 124 л.с.'],['Life','1.5L 124 л.с.'],['Vezel','1.5L 131 л.с. / 1.5L 124 л.с.'],['XR-V','1.5L 131 л.с. / 1.5L 124 л.с.']]],
+['china','Hyundai',[['Elantra','1.5L 115 л.с. / 1.4T 140 л.с.'],['ix25','1.5L 115 л.с.'],['ix35','2.0L 160 л.с. / 1.4T 140 л.с.']]],
+['china','Jetour',[['X70 PLUS 2021','1.5T 156 л.с.']]],
+['china','Jetta',[['VS5','1.4T 150 л.с.'],['VS7','1.4T 150 л.с.']]],
+['china','Kia',[['K3','1.5L 115 л.с. / 1.4T 140 л.с.'],['KX1','1.4L 100 л.с.'],['KX3','1.5L 115 л.с.'],['Seltos','1.5L 115 л.с. / 1.4T 140 л.с.']]],
+['china','Lexus',[['NX 200','2.0L 150 л.с.']]],
+['china','Mazda',[['3 (Axela)','1.5L 117 л.с. / 2.0L 158 л.с.'],['CX-30','2.0L 158 л.с.'],['CX-4','2.0L 158 л.с.'],['CX-5','2.0L 155 л.с.'],['CX-50','2.0L 155 л.с.']]],
+['china','Mercedes-Benz',[['A-Class','1.3T 136 л.с.'],['C-Class','1.5L 156 л.с.'],['GLA','1.3T 136 л.с.'],['GLB','1.3T 136 л.с.']]],
+['china','Nissan',[['Kicks','1.5L 125 л.с.'],['Qashqai','2.0L 151 л.с. / 1.3T 138 л.с.'],['Sylphy','1.6L 122 л.с. / 1.6L 135 л.с.'],['Teana','2.0L 156 л.с.'],['Tiida','1.6L 122 л.с.'],['X-Trail','2.0L 151 л.с.']]],
+['china','Škoda',[['Kamiq','1.5L 113 л.с. / 1.5L 110 л.с.'],['Karoq','1.4T 150 л.с.'],['Octavia','1.5L 113 л.с. / 1.4T 150 л.с.'],['Superb','1.4T 150 л.с.']]],
+['china','Subaru',[['Forester','2.0L 154 л.с.'],['XV','2.0L 154 л.с.']]],
+['china','Toyota',[['Allion','те же моторы, что Corolla/Levin'],['BZ3X','204 л.с. / 224 л.с.'],['C-HR','1.2T 116 л.с. / 1.5L 121 л.с.'],['Corolla','1.2T 116 л.с. / 1.5L 121 л.с. / 1.8L 140 л.с.'],['Corolla Cross','1.2T 116 л.с. / 1.5L 121 л.с.'],['IZOA','1.2T 116 л.с. / 1.5L 121 л.с.'],['Levin','1.2T 116 л.с. / 1.5L 121 л.с. / 1.8L 140 л.с.'],['Yaris L','1.5L 110-112 л.с.']]],
+['china','Volkswagen',[['Bora','1.2T 116 л.с. / 1.4T 150 л.с. / 1.5L 113 л.с.'],['Golf','1.2T 116 л.с. / 1.4T 150 л.с.'],['Lamando','1.4T 150 л.с.'],['Lavida','1.4T 150 л.с. / 1.5L 113 л.с.'],['Magotan','1.4T 150 л.с.'],['Passat','1.4T 150 л.с.'],['Polo','1.5L 113 л.с.'],['Sagitar','1.2T 116 л.с. / 1.4T 150 л.с.'],['T-Cross','1.4T 150 л.с. / 1.5L 113 л.с.'],['T-ROC','1.4T 150 л.с.'],['Tayron','1.4T 150 л.с.'],['Tharu','1.4T 150 л.с.'],['Tiguan L','1.4T 150 л.с.']]]
+];
+const state={market:'all',brand:'all',search:'',closed:new Set(),allClosed:false};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function plural(n){let a=n%10,b=n%100;return a===1&&b!==11?'позиция':a>=2&&a<=4&&(b<12||b>14)?'позиции':'позиций'}
+function brands(){let list=[...new Set(DATA.filter(x=>state.market==='all'||x[0]===state.market).map(x=>x[1]))].sort((a,b)=>a.localeCompare(b,'ru'));if(state.brand!=='all'&&!list.includes(state.brand))state.brand='all';$('chips').innerHTML=['Все бренды',...list].map((b,i)=>'<button data-brand="'+esc(i?b:'all')+'" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold '+(state.brand===(i?b:'all')?'bg-[#111] text-white':'bg-white text-gray-600 border border-[#EFEFF4]')+'">'+esc(b)+'</button>').join('')}
+function render(){let q=state.search.trim().toLowerCase();$('clear').classList.toggle('hidden',!q);let groups=DATA.filter(g=>(state.market==='all'||g[0]===state.market)&&(state.brand==='all'||g[1]===state.brand)).map(g=>{let bm=q&&g[1].toLowerCase().includes(q);return {market:g[0],brand:g[1],models:g[2].filter(m=>!q||bm||m[0].toLowerCase().includes(q)||m[1].toLowerCase().includes(q)).sort((a,b)=>a[0].localeCompare(b[0],'ru'))}}).filter(g=>g.models.length).sort((a,b)=>state.market==='all'&&a.market!==b.market?(a.market==='korea'?-1:1):a.brand.localeCompare(b.brand,'ru'));let count=groups.reduce((n,g)=>n+g.models.length,0);$('meta').textContent='Показано '+count+' '+plural(count)+' • '+groups.length+' брендов';$('empty').classList.toggle('hidden',!!groups.length);if(!groups.length){$('catalog').innerHTML='';return}let html='',last='';groups.forEach(g=>{if(state.market==='all'&&g.market!==last){last=g.market;html+='<div class="pt-2 pb-1 px-1 flex justify-between"><h2 class="text-xs font-bold uppercase tracking-wider">'+(last==='korea'?'Корея':'Китай')+'</h2><span class="text-[11px] text-gray-500">'+(last==='korea'?'16 брендов • 52 позиции':'20 брендов • 76 позиций')+'</span></div>'}let key=g.market+':'+g.brand,closed=!q&&state.closed.has(key);html+='<section class="bg-white rounded-2xl border border-[#EFEFF4] shadow-sm overflow-hidden"><button data-key="'+esc(key)+'" class="brand w-full flex items-center justify-between px-4 py-3.5 text-left"><div class="flex items-center gap-2"><b class="text-[17px]">'+esc(g.brand)+'</b>'+(state.market==='all'?'<span class="text-[10px] uppercase px-1.5 py-0.5 rounded bg-gray-100 text-gray-500">'+(g.market==='korea'?'Корея':'Китай')+'</span>':'')+'</div><span class="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded-full">'+g.models.length+'　'+(closed?'⌄':'⌃')+'</span></button><div class="accordion '+(closed?'closed':'')+'"><div><div class="border-t border-[#EFEFF4] divide-y divide-[#EFEFF4]">'+g.models.map(m=>'<div class="px-4 py-3"><div class="text-[15px] font-semibold">'+esc(m[0])+'</div><div class="text-[13px] text-gray-500 mt-0.5">'+esc(m[1])+'</div></div>').join('')+'</div></div></div></section>'});$('catalog').innerHTML=html}
+$('tabs').addEventListener('click',e=>{let b=e.target.closest('[data-market]');if(!b)return;state.market=b.dataset.market;document.querySelectorAll('.tab').forEach(x=>{x.className='tab py-2 rounded-lg text-xs font-semibold '+(x===b?'bg-[#111] text-white':'text-gray-600')});brands();render()});
+$('chips').addEventListener('click',e=>{let b=e.target.closest('[data-brand]');if(!b)return;state.brand=b.dataset.brand;brands();render()});
+$('search').addEventListener('input',e=>{state.search=e.target.value;render()});
+function reset(){state.search='';state.brand='all';$('search').value='';brands();render()}$('clear').onclick=reset;$('reset').onclick=reset;
+$('catalog').addEventListener('click',e=>{let b=e.target.closest('[data-key]');if(!b)return;let k=b.dataset.key;state.closed.has(k)?state.closed.delete(k):state.closed.add(k);render()});
+$('toggleAll').onclick=()=>{state.allClosed=!state.allClosed;if(state.allClosed)DATA.forEach(g=>state.closed.add(g[0]+':'+g[1]));else state.closed.clear();$('toggleAll').textContent=state.allClosed?'Развернуть все':'Свернуть все';render()};
+brands();render();
+</script>
+</body></html>
