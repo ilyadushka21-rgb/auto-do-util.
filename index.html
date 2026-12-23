@@ -14,6 +14,8 @@
 
 @media (min-width: 900px) {
   body { overflow-x: hidden; }
+  #chips { flex-wrap: wrap; overflow: visible; white-space: normal; }
+  #chips button { flex-shrink: 0; cursor: pointer; }
   .page-shell { max-width: 1440px; width: calc(100% - 64px); }
   #catalog { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
   #catalog > section, #catalog > div { min-width: 0; }
