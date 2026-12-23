@@ -46,11 +46,12 @@
 <select id="driveFilter" class="min-w-0 w-full bg-white text-xs px-2.5 py-3 rounded-xl border border-[#EFEFF4]"><option value="">Любой привод</option></select>
 <select id="gearboxFilter" class="min-w-0 w-full bg-white text-xs px-2.5 py-3 rounded-xl border border-[#EFEFF4]"><option value="">Любая коробка</option></select>
 </div>
+<p class="mt-2 text-[11px] leading-4 text-gray-500">Тип коробки зависит от года, двигателя и комплектации. Если встречаются разные варианты, они указаны через «/».</p>
 <div class="flex justify-end mt-2"><button id="clearFilters" class="text-xs text-gray-500 underline">Сбросить фильтры</button></div></div></div>
 </header>
 <div id="calcView" class="hidden fixed inset-0 z-50 bg-[#F5F5F7] flex flex-col"><div class="flex items-center justify-between gap-3 px-4 py-3 bg-white border-b border-gray-200"><b class="text-base">Расчёт стоимости</b><button id="calcClose" type="button" class="rounded-lg px-4 py-2 text-sm font-semibold text-white" style="background:#16a34a">Вернуться в каталог</button></div><iframe id="calcFrame" title="Калькулятор стоимости VAN AUTO" src="https://van-auto.github.io/" class="w-full flex-1 border-0" style="min-height:0" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe><div id="calcFallback" class="hidden px-4 py-3 text-xs text-gray-600 bg-white border-t">Если калькулятор не загрузился внутри окна, сайт VAN AUTO запрещает встраивание. <a href="https://van-auto.github.io/" target="_blank" rel="noopener" class="underline font-semibold">Открыть калькулятор отдельно</a>.</div></div>
 <main class="flex-1 px-4 pt-3 pb-10"><div class="flex justify-between px-1 mb-3 text-xs text-[#6E6E73]"><span id="meta">Показано 128 позиций</span><span>Сортировка А–Я</span></div><div id="catalog" class="space-y-3"></div><div id="empty" class="hidden bg-white rounded-2xl p-8 text-center mt-4"><h2 class="font-bold mb-1">Ничего не найдено</h2><p class="text-sm text-gray-500 mb-4">Попробуйте изменить запрос или рынок.</p><button id="reset" class="bg-black text-white px-5 py-2 rounded-xl text-sm">Сбросить поиск</button></div></main>
-<footer class="px-5 py-6 text-center border-t border-[#EFEFF4] text-[11px] text-[#6E6E73]">Сведения перенесены из исходного файла без изменения характеристик.</footer>
+<footer class="px-5 py-6 text-center border-t border-[#EFEFF4] text-[11px] text-[#6E6E73]">Типы коробок указаны по данным каталога Дром и могут отличаться в зависимости от года, двигателя и комплектации. <a href="https://www.drom.ru/catalog/" target="_blank" rel="noopener" class="underline">Каталог Дрома</a>.</footer>
 </div>
 <script>
 const state={market:'all',brand:'all',search:'',closed:new Set(),allClosed:false};
@@ -182,7 +183,10 @@ $('chips').addEventListener('pointerup',stopChipsDrag);
 $('chips').addEventListener('pointercancel',stopChipsDrag);
 
 $('search').addEventListener('input',e=>{state.search=e.target.value;render()});
-function reset(){state.search='';state.brand='all';$('search').value='';Object.keys(FILTERS).forEach(k=>FILTERS[k]='');fillFilters();updateFilterButton();brands();render()} $('clearFilters').onclick=()=>{Object.keys(FILTERS).forEach(k=>FILTERS[k]='');fillFilters();updateFilterButton();render()};$('clear').onclick=reset;$('reset').onclick=reset;
+function clearSearch(){state.search='';$('search').value='';render()}
+function reset(){clearSearch();state.brand='all';Object.keys(FILTERS).forEach(k=>FILTERS[k]='');fillFilters();updateFilterButton();brands();render()}
+$('clearFilters').onclick=()=>{Object.keys(FILTERS).forEach(k=>FILTERS[k]='');fillFilters();updateFilterButton();render()};
+$('clear').onclick=clearSearch;$('reset').onclick=reset;
 $('catalog').addEventListener('click',e=>{let b=e.target.closest('[data-key]');if(!b)return;let k=b.dataset.key;state.closed.has(k)?state.closed.delete(k):state.closed.add(k);state.allClosed=DATA.every(g=>state.closed.has(g[0]+':'+g[1]));$('toggleAll').textContent=state.allClosed?'Развернуть все':'Свернуть все';render()});
 $('toggleAll').onclick=()=>{state.allClosed=!state.allClosed;if(state.allClosed)DATA.forEach(g=>state.closed.add(g[0]+':'+g[1]));else state.closed.clear();$('toggleAll').textContent=state.allClosed?'Развернуть все':'Свернуть все';render()};
 const calcView=$('calcView');$('calcOpen').addEventListener('click',()=>{calcView.classList.remove('hidden');document.body.style.overflow='hidden';});$('calcClose').addEventListener('click',()=>{calcView.classList.add('hidden');document.body.style.overflow='';});
