@@ -39,12 +39,12 @@
 <div class="relative mb-3"><input id="search" class="w-full bg-white text-sm pl-4 pr-10 py-3 rounded-xl border border-[#EFEFF4] outline-none focus:border-gray-400" placeholder="Поиск: марка, модель, двигатель или л.с."><button id="clear" class="hidden absolute right-3 top-2.5 text-gray-500 text-lg">×</button></div>
 <div id="tabs" class="grid grid-cols-3 gap-1 bg-[#E5E5EA] p-1 rounded-xl mb-3"><button data-market="all" class="tab bg-[#111] text-white py-2 rounded-lg text-xs font-semibold">Все</button><button data-market="korea" class="tab text-gray-600 py-2 rounded-lg text-xs font-semibold">Корея</button><button data-market="china" class="tab text-gray-600 py-2 rounded-lg text-xs font-semibold">Китай</button></div>
 <div id="chips" class="flex gap-1.5 overflow-x-auto no-scrollbar"></div>
-<div id="filters" class="grid grid-cols-3 gap-2 mt-3">
+<div class="mt-3"><button id="filterToggle" type="button" aria-expanded="false" class="w-full flex items-center justify-between bg-white border border-[#EFEFF4] rounded-xl px-4 py-3 text-sm font-semibold"><span class="flex items-center gap-2"><span>☷</span> Фильтры</span><span class="flex items-center gap-2"><span id="filterCount" class="hidden text-[11px] bg-[#111] text-white rounded-full px-2 py-0.5">0</span><span id="filterChevron">⌄</span></span></button><div id="filterPanel" class="hidden mt-2 p-3 bg-white rounded-xl border border-[#EFEFF4] shadow-sm"><div id="filters" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
 <select id="bodyFilter" class="min-w-0 w-full bg-white text-xs px-2.5 py-3 rounded-xl border border-[#EFEFF4]"><option value="">Любой кузов</option></select>
 <select id="fuelFilter" class="min-w-0 w-full bg-white text-xs px-2.5 py-3 rounded-xl border border-[#EFEFF4]"><option value="">Любое топливо</option></select>
 <select id="driveFilter" class="min-w-0 w-full bg-white text-xs px-2.5 py-3 rounded-xl border border-[#EFEFF4]"><option value="">Любой привод</option></select>
 </div>
-<div class="flex justify-end mt-2"><button id="clearFilters" class="text-xs text-gray-500 underline">Сбросить фильтры</button></div>
+<div class="flex justify-end mt-2"><button id="clearFilters" class="text-xs text-gray-500 underline">Сбросить фильтры</button></div></div></div>
 </header>
 <main class="flex-1 px-4 pt-3 pb-10"><div class="flex justify-between px-1 mb-3 text-xs text-[#6E6E73]"><span id="meta">Показано 128 позиций</span><span>Сортировка А–Я</span></div><div id="catalog" class="space-y-3"></div><div id="empty" class="hidden bg-white rounded-2xl p-8 text-center mt-4"><h2 class="font-bold mb-1">Ничего не найдено</h2><p class="text-sm text-gray-500 mb-4">Попробуйте изменить запрос или рынок.</p><button id="reset" class="bg-black text-white px-5 py-2 rounded-xl text-sm">Сбросить поиск</button></div></main>
 <footer class="px-5 py-6 text-center border-t border-[#EFEFF4] text-[11px] text-[#6E6E73]">Сведения перенесены из исходного файла без изменения характеристик.</footer>
@@ -121,9 +121,21 @@ function matchesFilters(market,brand,m){
  const x=modelMeta(market,brand,m[0],m[1]);
  return (!FILTERS.body||x.body===FILTERS.body)&&(!FILTERS.fuel||x.fuel===FILTERS.fuel)&&(!FILTERS.drive||x.drive.includes(FILTERS.drive));
 }
+
+function updateFilterButton(){
+ const n=Object.values(FILTERS).filter(Boolean).length;
+ $('filterCount').textContent=n;
+ $('filterCount').classList.toggle('hidden',!n);
+ $('filterToggle').setAttribute('aria-expanded',String(!$('filterPanel').classList.contains('hidden')));
+ $('filterChevron').textContent=$('filterPanel').classList.contains('hidden')?'⌄':'⌃';
+}
+$('filterToggle').addEventListener('click',()=>{
+ $('filterPanel').classList.toggle('hidden');
+ updateFilterButton();
+});
 function fillFilters(){
  const defs=[['bodyFilter','body',['Седан','Кроссовер / SUV','Хэтчбек','Универсал','Лифтбек']],['fuelFilter','fuel',['Бензин','Дизель','Гибрид','Газ (LPI)','Электро']],['driveFilter','drive',['Передний','Задний','Полный']]];
- defs.forEach(([id,key,values])=>{const el=$(id),old=FILTERS[key];el.innerHTML='<option value="">'+({body:'Любой кузов',fuel:'Любое топливо',drive:'Любой привод'}[key])+'</option>'+values.map(v=>'<option value="'+v+'">'+v+'</option>').join('');el.value=old;el.onchange=()=>{FILTERS[key]=el.value;render()};});
+ defs.forEach(([id,key,values])=>{const el=$(id),old=FILTERS[key];el.innerHTML='<option value="">'+({body:'Любой кузов',fuel:'Любое топливо',drive:'Любой привод'}[key])+'</option>'+values.map(v=>'<option value="'+v+'">'+v+'</option>').join('');el.value=old;el.onchange=()=>{FILTERS[key]=el.value;updateFilterButton();render()};});
 }
 
 const state={market:'all',brand:'all',search:'',closed:new Set(),allClosed:false};
@@ -143,9 +155,9 @@ $('chips').addEventListener('pointerup',stopChipsDrag);
 $('chips').addEventListener('pointercancel',stopChipsDrag);
 
 $('search').addEventListener('input',e=>{state.search=e.target.value;render()});
-function reset(){state.search='';state.brand='all';$('search').value='';brands();render()} $('clearFilters').onclick=()=>{Object.keys(FILTERS).forEach(k=>FILTERS[k]='');fillFilters();render()};$('clear').onclick=reset;$('reset').onclick=reset;
+function reset(){state.search='';state.brand='all';$('search').value='';brands();render()} $('clearFilters').onclick=()=>{Object.keys(FILTERS).forEach(k=>FILTERS[k]='');fillFilters();updateFilterButton();render()};$('clear').onclick=reset;$('reset').onclick=reset;
 $('catalog').addEventListener('click',e=>{let b=e.target.closest('[data-key]');if(!b)return;let k=b.dataset.key;state.closed.has(k)?state.closed.delete(k):state.closed.add(k);render()});
 $('toggleAll').onclick=()=>{state.allClosed=!state.allClosed;if(state.allClosed)DATA.forEach(g=>state.closed.add(g[0]+':'+g[1]));else state.closed.clear();$('toggleAll').textContent=state.allClosed?'Развернуть все':'Свернуть все';render()};
-brands();fillFilters();render();
+brands();fillFilters();updateFilterButton();render();
 </script>
 </body></html>
