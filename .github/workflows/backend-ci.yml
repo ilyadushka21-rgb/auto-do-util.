@@ -35,7 +35,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      PYTHONPATH: backend
+      PYTHONPATH: .
       DATABASE_URL: postgresql+psycopg://automotive:automotive_test@localhost:5432/automotive
       CORS_ORIGINS: '["http://localhost:3000"]'
     defaults:
@@ -50,6 +50,17 @@ jobs:
           cache-dependency-path: backend/requirements.txt
       - run: pip install -r requirements.txt
       - run: pytest -q
+      - name: Start FastAPI and verify live PostgreSQL connection
+        run: |
+          uvicorn app.main:app --host 127.0.0.1 --port 8000 > /tmp/automotive-api.log 2>&1 &
+          for attempt in {1..20}; do
+            if curl --fail http://127.0.0.1:8000/health/ready; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/automotive-api.log
+          exit 1
 
   frontend:
     runs-on: ubuntu-latest
